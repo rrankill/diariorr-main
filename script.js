@@ -19,6 +19,47 @@ var WK=[
 ["Semana 11 · Revisão final e simulados",[["Caderno de erros: gramática","Caderno de erros: números, proporção, %"],["Questões cronometradas: compreensão","Cronometradas: equações, medidas, geometria"],["Mini-simulado de Português","Mini-simulado de Matemática"],["Correção e pontos fracos","Correção e pontos fracos"]],["Revisão final de resumos","Revisão final de fórmulas"],["Simulado completo (Português, Matemática e Técnicos), cronometrado","Pode estender além de 2h; depois, corrija e anote os erros"]]
 ];
 var DN=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"],GOAL=7200;
+var PLATFORM_PT=[
+ ["Compreensão de texto",["Tema e ideia principal","Informações explícitas","Inferência","Fato, opinião e finalidade","Questões e revisão de compreensão de texto"]],
+ ["Significação das palavras",["Sinônimos","Antônimos","Homônimos","Palavras no contexto","Questões e revisão de significação das palavras"]],
+ ["Pontuação",["Ponto-final e vírgula","Ponto e vírgula e dois-pontos","Interrogação, exclamação e reticências","Aspas, parênteses e travessão","Questões e revisão de pontuação"]],
+ ["Estrutura e sequência lógica de frases e parágrafos",["Ordem direta das frases","Estrutura de frases e parágrafos","Sequência lógica das ideias","Coesão e coerência","Questões e revisão de frases e parágrafos"]],
+ ["Ortografia oficial",["S, SS, C, Ç e X","G e J; X e CH","E/I, O/U e H","Porquês e hífen","Questões e revisão de ortografia"]],
+ ["Acentuação gráfica",["Sílaba tônica","Oxítonas e paroxítonas","Proparoxítonas","Monossílabos, ditongos e hiatos","Acentos diferenciais e questões"]],
+ ["Classes das palavras",["Substantivo e artigo","Adjetivo, locução adjetiva e numeral","Pronome, verbo e advérbio","Preposição, conjunção e interjeição","Questões e revisão das classes de palavras"]],
+ ["Concordância nominal e verbal",["Concordância nominal: regras gerais","Concordância nominal: casos especiais","Concordância verbal: sujeito simples e composto","Concordância verbal: casos especiais","Questões e revisão de concordância"]],
+ ["Regência nominal e verbal",["Regência nominal","Verbos transitivos e intransitivos","Preposições e regência verbal","Regência de verbos usuais","Crase e questões de regência"]],
+ ["Emprego dos verbos regulares e irregulares",["Estrutura dos verbos","Modos e tempos verbais","Formas nominais e locuções","Verbos regulares e irregulares","Flexão verbal e questões"]],
+ ["Vozes dos verbos",["Voz ativa","Voz passiva","Voz reflexiva","Transformação entre vozes","Questões e revisão das vozes verbais"]],
+ ["Emprego dos pronomes",["Pronomes pessoais, de tratamento e possessivos","Pronomes demonstrativos e indefinidos","Pronomes relativos","Emprego: eu/mim, este/esse, onde/aonde","Colocação pronominal e questões"]]
+];
+var PLATFORM_MT=[
+ ["Operações e propriedades com números naturais","Propriedades das operações","Expressões com números naturais","Potenciação e raiz exata","Exercícios de operações e propriedades"],
+ ["Múltiplos e divisores","Critérios de divisibilidade","Números primos e fatores primos","MMC e MDC","Exercícios de múltiplos e divisores"],
+ ["Problemas com números naturais","Problemas de adição e subtração","Problemas de multiplicação e divisão","Problemas com operações combinadas","Questões e revisão de números naturais"],
+ ["Operações com números inteiros e racionais","Regras de sinais e operações com inteiros","Frações: tipos e simplificação","Operações com frações e decimais","Exercícios de inteiros e racionais"],
+ ["Problemas com números inteiros e racionais","Problemas com inteiros","Problemas com frações","Problemas com decimais e dízimas","Questões e revisão de inteiros e racionais"],
+ ["Razão e proporção","Razões e proporções","Grandezas proporcionais","Divisão proporcional","Exercícios de razão e proporção"],
+ ["Regra de três simples","Regra de três direta","Regra de três inversa","Problemas de regra de três","Questões de regra de três e porcentagem"],
+ ["Porcentagem","Porcentagem: conceito e conversões","Porcentagem de uma quantidade","Acréscimos e descontos","Variação percentual e problemas"],
+ ["Equações do 1º grau","Incógnita e equivalência","Resolução de equações","Equações com parênteses e frações","Problemas com equações"],
+ ["Medidas de comprimento, superfície, volume, massa e tempo","Conversão de medidas","Sistema métrico decimal","Comprimento, superfície e volume","Massa, capacidade, tempo e problemas"],
+ ["Cálculo de áreas, perímetros e volumes","Perímetros e circunferência","Áreas de figuras planas","Áreas: trapézio, losango e círculo","Volumes e problemas"],
+ ["Tabelas, gráficos, mapas e representações","Leitura de tabelas e quadros informativos","Interpretação de gráficos","Mapas, croquis e esquemas","Representações gráficas e questões de revisão"]
+];
+var PLATFORM_MT_GROUPS=[
+ ["Números naturais",[].concat(PLATFORM_MT[0],PLATFORM_MT[1],PLATFORM_MT[2])],
+ ["Números inteiros e racionais",[].concat(PLATFORM_MT[3],PLATFORM_MT[4])],
+ ["Números e grandezas proporcionais",[].concat(PLATFORM_MT[5],PLATFORM_MT[6],PLATFORM_MT[7])],
+ ["Equações do 1º grau",PLATFORM_MT[8]],
+ ["Medidas de comprimento, superfície, volume, massa e tempo",PLATFORM_MT[9]],
+ ["Cálculo de áreas, perímetros e volumes",PLATFORM_MT[10]],
+ ["Leitura e interpretação de tabelas, gráficos e quadros informativos",PLATFORM_MT[11].slice(0,3)],
+ ["Leitura e interpretação de mapas, croquis, esquemas e representações gráficas",PLATFORM_MT[11].slice(3)]
+];
+var PLATFORM_PT_TOTAL=PLATFORM_PT.reduce(function(n,w){return n+w[1].length},0);
+var PLATFORM_MT_TOTAL=PLATFORM_MT.reduce(function(n,w){return n+w.length},0);
+var CHECKLIST_TOTAL=PLATFORM_PT_TOTAL+PLATFORM_MT_TOTAL+TC.length;
 var days=[{id:"2026-11-13",d:new Date(2026,10,13),tc:"Visão geral: sumário e apresentação da apostila (30 min)",pt:"Diagnóstico: 45 min de questões de Português",mt:"Diagnóstico: 45 min de questões de Matemática"}];
 WK.forEach(function(w,i){var rows=w[1].slice();rows.push(w[2]||FR);if(w[3])rows.push(w[3]);
 rows.forEach(function(r,j){var d=new Date(2026,10,16+i*7+j);days.push({id:iso(d),d:d,tc:j<4?TW[i][j]:r===HO?"Folga ou revisão leve":i==10?(j==4?TF:TS):"Incluído na revisão e nas questões",pt:r[0],mt:r[1],w:i,hol:r===HO})});});
@@ -28,13 +69,15 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;
 function ft(s){s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 function fh(s){var m=Math.floor(s/60);return m>=60?Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"):m+" min"}
 
-var ME=blank(),ALL={},FILES=[],myId="local",sb=null,sbUser=null,SB_ERROR="",tab="estudar",sync="local",delF="",UM="",authReady=null,gameJoined=false,isAdmin=false,memberId="",inviteUrl="",inviteLocal=false,authListener=false,adminBusy=false,passwordRecovery=false;
+var ME=blank(),ALL={},FILES=[],myId="local",sb=null,sbUser=null,SB_ERROR="",tab="estudar",selectedSchedule="",checkOpenGroup="platform-pt-0",sync="local",delF="",UM="",authReady=null,gameJoined=false,isAdmin=false,memberId="",inviteUrl="",inviteLocal=false,authListener=false,adminBusy=false,passwordRecovery=false;
 function blank(){return {name:"",log:{},entries:[],mods:{},days:{},run:{on:0,t0:0,acc:0,subj:"Português"},subs:{}}}
 function norm(d){d=d||{};var r=d.run||{},entries=Array.isArray(d.entries)?d.entries.filter(function(e){return e&&Number.isFinite(Number(e.at))&&Number.isFinite(Number(e.seconds))&&Number(e.seconds)>0}).map(function(e){return {at:Number(e.at),seconds:Number(e.seconds)}}):[];if(!Array.isArray(d.entries)){var legacy=Number((d.log||{})[today()]||0);if(legacy>0)entries.push({at:Date.now(),seconds:legacy})}return {name:d.name||"",log:d.log||{},entries:entries,mods:d.mods||{},days:d.days||{},subs:d.subs||{},run:{on:r.on?1:0,t0:r.t0||0,acc:r.acc||0,subj:r.subj||"Português"}}}
 function today(){return iso(new Date())}
 function secs(p,k){return (p.log&&p.log[k])||0}
 function recent(p,now){var current=now||Date.now(),cutoff=current-86400000;return (p.entries||[]).reduce(function(total,e){return e.at>cutoff&&e.at<=current?total+e.seconds:total},0)}
 function xp(p){return Math.floor(Object.values(p.log||{}).reduce(function(a,b){return a+b},0)/60)+20*Object.keys(p.mods||{}).length+5*Object.keys(p.days||{}).length}
+function checklistCount(p,prefix){return Object.keys(p.mods||{}).filter(function(id){return prefix=="t"?/^t\d+$/.test(id):id.indexOf(prefix)==0}).length}
+function pct(done,total){return Math.round(done/total*100)}
 function streak(p){var n=0,d=new Date();if(secs(p,iso(d))<1800)d.setDate(d.getDate()-1);while(secs(p,iso(d))>=1800){n++;d.setDate(d.getDate()-1)}return n}
 function week(p){var t=0,d=new Date();for(var i=0;i<7;i++){t+=secs(p,iso(d));d.setDate(d.getDate()-1)}return t}
 function sess(p){var r=p.run||{};return (r.acc||0)+(r.on?Math.max(0,Date.now()-r.t0)/1000:0)}
@@ -45,8 +88,6 @@ function save(){ALL[myId]=ME;if(!sb||!gameJoined){sync="err";setUM("Este usuári
 function tStart(){var r=ME.run;r.on=1;r.t0=Date.now();save();render()}
 function tStop(){var r=ME.run;if(r.on){r.acc=sess(ME);r.on=0;r.t0=0}save();render()}
 function tSave(){var s=Math.floor(sess(ME));if(s>0){ME.log[today()]=secs(ME,today())+s;ME.entries.push({at:Date.now(),seconds:s});var sb=ME.run.subj;ME.subs[sb]=(ME.subs[sb]||0)+s}ME.run={on:0,t0:0,acc:0,subj:ME.run.subj};save();render()}
-function pct(L,p,k){return Math.round(L.filter(function(m,i){return p.mods[k+i]}).length/L.length*100)}
-
 function render(){
  if(!gameJoined&&!isAdmin&&!passwordRecovery){document.getElementById("nav").innerHTML='<span class="sp"></span>'+themeButton();document.getElementById("app").innerHTML=vLogin();return}
  var names=[["estudar","✏️ Estudar"],["check","✅ Checklist"],["crono","🗓️ Cronograma"],["rank","🏆 Usuário"]];
@@ -81,8 +122,8 @@ function vLogin(){
  return '<section class="login"><h1>Acessar estudos</h1><p class="sub">'+(hasInvite?"Entre como administrador ou crie/acesse uma conta convidada com este convite.":"Entre como administrador. Contas convidadas precisam do link de convite.")+'</p><div class="card login-card"><label class="lab" for="admin-email">E-mail</label><input class="txt" id="admin-email" type="email" autocomplete="username"><label class="lab" for="admin-password">'+(hasInvite?"Senha (crie uma se for novo convidado)":"Senha")+'</label><input class="txt" id="admin-password" type="password" autocomplete="'+(hasInvite?"new-password":"current-password")+'"><div class="bts"><button class="btn" style="margin:0" data-a="admin-login" '+(adminBusy?"disabled":"")+'>'+(adminBusy?"Aguarde…":"Entrar como administrador")+'</button><button class="btn g" style="margin:0" data-a="admin-signup" '+(adminBusy?"disabled":"")+'>'+(adminBusy?"Aguarde…":hasInvite?"Criar conta convidada":"Criar conta")+'</button></div>'+(hasInvite?'<div class="login-divider"></div><button class="btn" style="margin:0 auto" data-a="guest-login" '+(adminBusy?"disabled":"")+'>'+(adminBusy?"Aguarde…":"Entrar")+'</button>':'<p class="lab">As outras contas só entram como convidadas pelo link de convite. Peça o link ao administrador e abra-o aqui.')+'<div class="lab login-status" id="ust">'+esc(status)+'</div></div></section>'
 }
 var SJ={"Língua Portuguesa":"Português","Matemática":"Matemática","Conhecimentos Técnicos":"Técnicos"};
-function area(t,e,bg,L,k,desc){var n=Object.keys(ME.mods).filter(function(x){return x[0]==k}).length;
- return '<div class="card ar"><div class="top" style="background:var('+bg+')"><span class="em">'+e+'</span><h2>'+t+'</h2><p>'+desc+'</p></div><div class="bot"><div><div class="big">'+pct(L,ME,k)+'%</div><div class="lab">Progresso</div></div><div><div class="big">'+n+'/'+L.length+'</div><div class="lab">Módulos</div></div><div class="acts"><button class="btn g" data-a="go" data-s="'+t+'">Módulos</button><button class="btn" style="margin-left:0" data-a="pick" data-s="'+SJ[t]+'">Estudar</button></div></div></div>'}
+function area(t,e,bg,total,k,desc){var n=checklistCount(ME,k);
+ return '<div class="card ar"><div class="top" style="background:var('+bg+')"><span class="em">'+e+'</span><h2>'+t+'</h2><p>'+desc+'</p></div><div class="bot"><div><div class="big">'+pct(n,total)+'%</div><div class="lab">Progresso</div></div><div><div class="big">'+n+'/'+total+'</div><div class="lab">Módulos</div></div><div class="acts"><button class="btn g" data-a="go" data-s="'+t+'">Módulos</button><button class="btn" style="margin-left:0" data-a="pick" data-s="'+SJ[t]+'">Estudar</button></div></div></div>'}
 function others(){var ks=Object.keys(ALL).filter(function(k){return k!=myId});
  if(!ks.length)return '<div class="opp"><span class="dot"></span><span class="lab">Esperando o outro jogador entrar…</span></div>';
  return ks.map(function(k){var p=ALL[k],r=p.run||{},s=sess(p),st=r.on?"🟢 Estudando "+esc(r.subj||"")+" agora":s>0?"⏸ Parou (sessão ainda não salva)":"⚪ Parado";
@@ -104,14 +145,22 @@ function vEstudar(){
  return '<h1>Estudar</h1><hr>'+
  '<div class="card"><div class="timer"><div class="lab">Sala de estudos · sessão atual</div><div class="time" id="tm">'+ft(s)+'</div><div class="lab" id="td">Últimas 24h: '+fh(c)+' (com esta sessão)</div><div class="chips">'+sj+'</div><div style="max-width:420px;margin:0 auto 16px"><div class="bar"><i id="pb" style="width:'+pc+'%"></i></div><div class="lab" id="pl">'+pc+'% da meta de 2h</div></div><div class="bts">'+bt+'</div></div>'+
  '<div class="lab" style="padding:12px 18px 0;border-top:2px solid var(--line)">Quem está estudando agora</div>'+others()+'</div>'+
- '<h3 class="sec">Áreas do edital</h3><div class="grid">'+area("Língua Portuguesa","📝","--pt",PT,"p","9 módulos, de compreensão de texto a pronomes.")+area("Matemática","📐","--mt",MT,"m","8 módulos, de números naturais a mapas e gráficos.")+area("Conhecimentos Técnicos","🌾","--rk",TC,"t","13 módulos da apostila do 12º Censo Agropecuário, Florestal e Aquícola.")+'</div>'+
+ '<h3 class="sec">Áreas do edital</h3><div class="grid">'+area("Língua Portuguesa","📝","--pt",PLATFORM_PT_TOTAL,"platform-pt-","60 assuntos de Português da plataforma.")+area("Matemática","📐","--mt",PLATFORM_MT_TOTAL,"platform-math-","60 assuntos de Matemática da plataforma.")+area("Conhecimentos Técnicos","🌾","--rk",TC.length,"t","13 módulos da apostila do 12º Censo Agropecuário, Florestal e Aquícola.")+'</div>'+
  vUpload()+
- '<div class="note">XP: 1 por minuto salvo, 20 por módulo concluído e 5 por dia do cronograma cumprido. Para a sequência 🔥, salve ao menos 30 min no dia.</div>'}
+ '<div class="note">XP: 1 por minuto salvo, 20 por assunto concluído e 5 por dia do cronograma cumprido. Para a sequência 🔥, salve ao menos 30 min no dia.</div>'}
 function vCheck(){
- function blk(t,L,k,bg){return '<h3 class="sec" id="'+t+'">'+t+'</h3><div class="card" style="background:var('+bg+')">'+L.map(function(m,i){var id=k+i,on=ME.mods[id];return '<label class="mod '+(on?"done":"")+'"><input type="checkbox" data-a="mod" data-i="'+id+'" '+(on?"checked":"")+'><span><b>'+RN[i]+' – '+m[0]+'</b><small>'+m[1]+'</small></span></label>'}).join("")+'</div>'}
- return '<h1>Checklist do edital</h1><p class="sub">Marque cada módulo ao concluir (+20 XP).</p><hr>'+blk("Língua Portuguesa",PT,"p","--pt")+blk("Matemática",MT,"m","--mt")+blk("Conhecimentos Técnicos",TC,"t","--rk")}
+ function platformBlock(t,groups,prefix,bg){return '<h3 class="sec" id="'+t+'">'+t+'</h3>'+groups.map(function(group,i){var groupId=prefix+i,done=group[1].filter(function(item,j){return ME.mods[groupId+"-"+j]}).length;
+  return '<details class="wk" '+(checkOpenGroup==groupId?"open":"")+'><summary data-a="check-group" data-group="'+groupId+'">'+group[0]+' <span class="lab">'+done+'/'+group[1].length+' assuntos</span></summary><div class="card" style="background:var('+bg+')">'+group[1].map(function(item,j){var id=groupId+"-"+j,on=ME.mods[id];return '<label class="mod '+(on?"done":"")+'"><input type="checkbox" data-a="mod" data-i="'+id+'" '+(on?"checked":"")+'><span><b>'+item+'</b></span></label>'}).join("")+'</div></details>'}).join("")}
+ function techBlock(){return '<h3 class="sec" id="Conhecimentos Técnicos">Conhecimentos Técnicos</h3><div class="card" style="background:var(--rk)">'+TC.map(function(m,i){var id="t"+i,on=ME.mods[id];return '<label class="mod '+(on?"done":"")+'"><input type="checkbox" data-a="mod" data-i="'+id+'" '+(on?"checked":"")+'><span><b>'+RN[i]+' – '+m[0]+'</b><small>'+m[1]+'</small></span></label>'}).join("")+'</div>'}
+ var portuguese=PLATFORM_PT.map(function(w){return [w[0],w[1]]});
+ return '<h1>Checklist de estudos</h1><p class="sub">Marque cada assunto da plataforma ao concluir (+20 XP).</p><hr>'+platformBlock("Língua Portuguesa",portuguese,"platform-pt-","--pt")+platformBlock("Matemática",PLATFORM_MT_GROUPS,"platform-math-","--mt")+techBlock()}
+function vWeekSubjects(){
+ var weekdays=["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira"],subjects=["Português","Matemática","Conhecimentos Técnicos"];
+ return '<section class="week-subjects"><h3 class="sec">Disciplinas para estudar</h3><div class="subject-days">'+weekdays.map(function(day,i){var start=i%subjects.length,ordered=subjects.slice(start).concat(subjects.slice(0,start));return '<div class="subject-day"><strong>'+day+'</strong>'+ordered.map(function(subject){return '<span>'+subject+'</span>'}).join("")+'</div>'}).join("")+'</div></section>'
+}
 function vCrono(){
- var t=today(),h='<h1>Cronograma</h1><p class="sub">13/11/2026 a 30/01/2027 · 2h por dia. Seg a qui: 45 min de Português, 45 min de Matemática e 30 min de Conhecimentos Técnicos. Sexta: revisão do caderno de erros e mini-simulado das três matérias.</p><hr>';
+ if(!selectedSchedule)return '<h1>Cronogramas</h1><p class="sub">Selecione um cronograma para ver as etapas e atividades.</p><hr>'+vWeekSubjects()+'<div class="schedule-list"><button class="schedule-option" data-a="schedule-open" data-schedule="original"><span><strong>Cronograma 1</strong><small>13/11/2026 a 30/01/2027 · Diagnóstico e 11 semanas de estudo</small></span><span aria-hidden="true">›</span></button></div>';
+ var t=today(),h='<button class="btn g" data-a="schedule-back">← Voltar aos cronogramas</button><h1 style="margin-top:16px">Cronograma 1</h1><p class="sub">13/11/2026 a 30/01/2027 · 2h por dia. Seg a qui: 45 min de Português, 45 min de Matemática e 30 min de Conhecimentos Técnicos. Sexta: revisão do caderno de erros e mini-simulado das três matérias.</p><hr>'+vWeekSubjects();
  var groups=[[days[0]]];WK.forEach(function(w,i){groups.push(days.filter(function(d){return d.w===i}))});
  groups.forEach(function(g,i){var done=g.filter(function(d){return ME.days[d.id]}).length,open=g.some(function(d){return d.id==t})||(t<days[0].id&&i==0);
   h+='<details class="wk" '+(open?"open":"")+'><summary>'+(i?WK[i-1][0]:"Início · Diagnóstico")+' <span class="lab">'+done+'/'+g.length+' dias</span></summary>'+g.map(function(d){return '<label class="day '+(d.id==t?"today ":"")+(d.hol?"hol":"")+'"><input type="checkbox" data-a="day" data-i="'+d.id+'" '+(ME.days[d.id]?"checked":"")+(d.id>t?" disabled":"")+'><span><em>'+DN[d.d.getDay()]+'</em>'+fd(d.d)+'</span><span><em>Técnicos</em>'+d.tc+'</span><span><em>Português</em>'+d.pt+'</span><span><em>Matemática</em>'+d.mt+'</span></label>'}).join("")+'</details>'});
@@ -119,7 +168,7 @@ function vCrono(){
 function vRank(){
  var ps=Object.keys(ALL).map(function(k){return {id:k,p:ALL[k]}}).sort(function(a,b){return xp(b.p)-xp(a.p)});
  var h='<h1>Usuário</h1><p class="sub">Quem estudar mais sobe no placar.</p><hr><div style="margin-bottom:20px"><span class="lab">Seu nome</span><br><input class="txt" id="nm" maxlength="20" placeholder="Como você quer aparecer?" value="'+esc(ME.name)+'"></div><div class="grid" style="grid-template-columns:1fr">';
- ps.forEach(function(r,i){var p=r.p,you=r.id==myId;h+='<div class="card" style="background:var('+(i==0?"--ok":"--card")+')"><div class="rk"><div class="pos">'+(i==0&&ps.length>1&&xp(p)>0?"👑":i+1)+'</div><div class="nm">'+esc(p.name||"Jogador")+(you?' <span class="lab">(você)</span>':"")+'</div><div class="m"><div class="big">'+xp(p)+'</div><div class="lab">XP</div></div><div class="m"><div class="big">'+fh(tot(p))+'</div><div class="lab">Últimas 24h</div></div><div class="m"><div class="big">'+fh(week(p))+'</div><div class="lab">7 dias</div></div><div class="m"><div class="big">'+Object.keys(p.mods||{}).length+'/30</div><div class="lab">Módulos</div></div><div class="m"><div class="big">🔥 '+streak(p)+'</div><div class="lab">Sequência</div></div></div></div>'});
+ ps.forEach(function(r,i){var p=r.p,you=r.id==myId;h+='<div class="card" style="background:var('+(i==0?"--ok":"--card")+')"><div class="rk"><div class="pos">'+(i==0&&ps.length>1&&xp(p)>0?"👑":i+1)+'</div><div class="nm">'+esc(p.name||"Jogador")+(you?' <span class="lab">(você)</span>':"")+'</div><div class="m"><div class="big">'+xp(p)+'</div><div class="lab">XP</div></div><div class="m"><div class="big">'+fh(tot(p))+'</div><div class="lab">Últimas 24h</div></div><div class="m"><div class="big">'+fh(week(p))+'</div><div class="lab">7 dias</div></div><div class="m"><div class="big">'+checklistCount(p,"platform-pt-")+checklistCount(p,"platform-math-")+checklistCount(p,"t")+'/'+CHECKLIST_TOTAL+'</div><div class="lab">Assuntos</div></div><div class="m"><div class="big">🔥 '+streak(p)+'</div><div class="lab">Sequência</div></div></div></div>'});
  h+='</div>'+adminPanel();
  if(ps.length<2&&gameJoined&&!isAdmin)h+='<div class="note">Aguardando o administrador compartilhar um convite para o segundo jogador.</div>';
  return h}
@@ -191,7 +240,10 @@ function rr(){var a=document.activeElement;if(a&&a.id=="nm")return;render()}
 document.addEventListener("click",function(e){var b=e.target.closest("[data-t],[data-a]");if(!b)return;
  if(b.dataset.t){tab=b.dataset.t;render();return}
  var a=b.dataset.a,f=FILES.find(function(x){return x.did==b.dataset.i});
- if(a=="subj"){ME.run.subj=b.dataset.s;save();render()}
+ if(a=="schedule-open"){selectedSchedule=b.dataset.schedule;render()}
+ else if(a=="schedule-back"){selectedSchedule="";render()}
+ else if(a=="check-group"){checkOpenGroup=b.dataset.group}
+ else if(a=="subj"){ME.run.subj=b.dataset.s;save();render()}
  else if(a=="pick"){ME.run.subj=b.dataset.s;save();render();window.scrollTo({top:0,behavior:"smooth"})}
  else if(a=="start")tStart();else if(a=="stop")tStop();else if(a=="save")tSave();
  else if(a=="go"){tab="check";render();var el=document.getElementById(b.dataset.s);if(el)el.scrollIntoView()}
@@ -207,7 +259,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-t],[
  else if(a=="del"&&f){if(delF==f.did)removeFile(f).catch(function(err){setUM("Não consegui remover o PDF: "+fileError(err))});else{delF=f.did;render()}}
 });
 document.addEventListener("change",function(e){var b=e.target;if(b.id=="fu"){upFiles(Array.from(b.files));b.value="";return}
- var a=b.dataset.a;if(a!="mod"&&a!="day")return;var m=a=="mod"?ME.mods:ME.days;if(b.checked)m[b.dataset.i]=1;else delete m[b.dataset.i];save();render()});
+ var a=b.dataset.a;if(a!="mod"&&a!="day")return;var m=a=="mod"?ME.mods:ME.days;if(b.checked)m[b.dataset.i]=1;else delete m[b.dataset.i];var y=window.scrollY;save();render();window.scrollTo(0,y)});
 document.addEventListener("input",function(e){if(e.target.id=="nm"){ME.name=e.target.value.trim();clearTimeout(window.nt);window.nt=setTimeout(function(){save();render();var n=document.getElementById("nm");if(n){n.focus();n.setSelectionRange(99,99)}},900)}});
 function tick(){var t=document.getElementById("tm");if(t){t.textContent=ft(sess(ME));var c=tot(ME),pc=Math.min(100,Math.round(c/GOAL*100)),d=document.getElementById("td");if(d)d.textContent="Últimas 24h: "+fh(c)+" (com esta sessão)";var pb=document.getElementById("pb");if(pb)pb.style.width=pc+"%";var pl=document.getElementById("pl");if(pl)pl.textContent=pc+"% da meta de 2h"}
  document.querySelectorAll("[data-lt]").forEach(function(el){var p=ALL[el.dataset.lt];if(p)el.textContent=ft(sess(p))})}
