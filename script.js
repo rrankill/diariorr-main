@@ -70,24 +70,26 @@ function ft(s){s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60);
 function fh(s){var m=Math.floor(s/60);return m>=60?Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"):m+" min"}
 
 var ME=blank(),ALL={},FILES=[],myId="local",sb=null,sbUser=null,SB_ERROR="",tab="estudar",selectedSchedule="",checkOpenGroup="platform-pt-0",sync="local",delF="",UM="",authReady=null,gameJoined=false,isAdmin=false,memberId="",inviteUrl="",inviteLocal=false,authListener=false,adminBusy=false,passwordRecovery=false;
-function blank(){return {name:"",log:{},entries:[],mods:{},days:{},run:{on:0,t0:0,acc:0,subj:"Português"},subs:{}}}
-function norm(d){d=d||{};var r=d.run||{},entries=Array.isArray(d.entries)?d.entries.filter(function(e){return e&&Number.isFinite(Number(e.at))&&Number.isFinite(Number(e.seconds))&&Number(e.seconds)>0}).map(function(e){return {at:Number(e.at),seconds:Number(e.seconds)}}):[];if(!Array.isArray(d.entries)){var legacy=Number((d.log||{})[today()]||0);if(legacy>0)entries.push({at:Date.now(),seconds:legacy})}return {name:d.name||"",log:d.log||{},entries:entries,mods:d.mods||{},days:d.days||{},subs:d.subs||{},run:{on:r.on?1:0,t0:r.t0||0,acc:r.acc||0,subj:r.subj||"Português"}}}
-function today(){return iso(new Date())}
+function blank(){return {name:"",log:{},entries:[],mods:{},days:{},run:{on:0,t0:0,acc:0,daily:{},subj:"Português"},subs:{}}}
+function norm(d){d=d||{};var r=d.run||{},acc=Number(r.acc)||0,daily={};if(r.daily&&typeof r.daily=="object")Object.keys(r.daily).forEach(function(k){var n=Number(r.daily[k]);if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(n)&&n>0)daily[k]=n});else if(acc>0)daily[today()]=acc;var entries=Array.isArray(d.entries)?d.entries.filter(function(e){return e&&Number.isFinite(Number(e.at))&&Number.isFinite(Number(e.seconds))&&Number(e.seconds)>0}).map(function(e){return {at:Number(e.at),seconds:Number(e.seconds)}}):[];if(!Array.isArray(d.entries)){var legacy=Number((d.log||{})[today()]||0);if(legacy>0)entries.push({at:Date.now(),seconds:legacy})}return {name:d.name||"",log:d.log||{},entries:entries,mods:d.mods||{},days:d.days||{},subs:d.subs||{},run:{on:r.on?1:0,t0:r.t0||0,acc:acc,daily:daily,subj:r.subj||"Português"}}}
+function today(now){return iso(new Date(now||Date.now()))}
 function secs(p,k){return (p.log&&p.log[k])||0}
-function recent(p,now){var current=now||Date.now(),cutoff=current-86400000;return (p.entries||[]).reduce(function(total,e){return e.at>cutoff&&e.at<=current?total+e.seconds:total},0)}
+function addRange(daily,start,end){var from=Math.max(0,Number(start)||0),until=Math.max(from,Number(end)||0);while(from<until){var d=new Date(from),key=iso(d),next=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime(),stop=Math.min(until,next),seconds=Math.floor((stop-from)/1000);if(seconds>0)daily[key]=(Number(daily[key])||0)+seconds;from=stop}return daily}
+function sessionDays(p,now){var r=p.run||{},daily=Object.assign({},r.daily||{});if(r.on)addRange(daily,r.t0,now||Date.now());return daily}
+function todayTotal(p,now){var day=today(now);return secs(p,day)+(sessionDays(p,now)[day]||0)}
 function xp(p){return Math.floor(Object.values(p.log||{}).reduce(function(a,b){return a+b},0)/60)+20*Object.keys(p.mods||{}).length+5*Object.keys(p.days||{}).length}
 function checklistCount(p,prefix){return Object.keys(p.mods||{}).filter(function(id){return prefix=="t"?/^t\d+$/.test(id):id.indexOf(prefix)==0}).length}
 function pct(done,total){return Math.round(done/total*100)}
 function streak(p){var n=0,d=new Date();if(secs(p,iso(d))<1800)d.setDate(d.getDate()-1);while(secs(p,iso(d))>=1800){n++;d.setDate(d.getDate()-1)}return n}
 function week(p){var t=0,d=new Date();for(var i=0;i<7;i++){t+=secs(p,iso(d));d.setDate(d.getDate()-1)}return t}
-function sess(p){var r=p.run||{};return (r.acc||0)+(r.on?Math.max(0,Date.now()-r.t0)/1000:0)}
-function tot(p){return recent(p)+sess(p)}
+function sess(p,now){var r=p.run||{};return (r.acc||0)+(r.on?Math.max(0,(now||Date.now())-r.t0)/1000:0)}
+function tot(p,now){return todayTotal(p,now)}
 function syn(){return sync=="ok"?"☁️ salvo":sync=="busy"?"☁️ salvando…":sync=="err"?"⚠️ erro ao salvar":"⚠️ modo local"}
 function upd(){var e=document.getElementById("syn");if(e)e.textContent=syn()}
 function save(){ALL[myId]=ME;if(!sb||!gameJoined){sync="err";setUM("Este usuário não tem acesso ao grupo; abra um convite válido antes de salvar.");upd();return Promise.resolve()}sync="busy";upd();return sb.from("study_players").upsert({user_id:myId,payload:JSON.parse(JSON.stringify(ME))}).then(function(r){if(r.error)throw r.error;sync="ok";upd()}).catch(function(e){sync="err";setUM("Não consegui salvar os dados do jogador: "+fileError(e));upd()})}
 function tStart(){var r=ME.run;r.on=1;r.t0=Date.now();save();render()}
-function tStop(){var r=ME.run;if(r.on){r.acc=sess(ME);r.on=0;r.t0=0}save();render()}
-function tSave(){var s=Math.floor(sess(ME));if(s>0){ME.log[today()]=secs(ME,today())+s;ME.entries.push({at:Date.now(),seconds:s});var sb=ME.run.subj;ME.subs[sb]=(ME.subs[sb]||0)+s}ME.run={on:0,t0:0,acc:0,subj:ME.run.subj};save();render()}
+function tStop(){var r=ME.run;if(r.on){var now=Date.now();r.daily=addRange(r.daily||{},r.t0,now);r.acc=sess(ME,now);r.on=0;r.t0=0}save();render()}
+function tSave(){var now=Date.now(),s=Math.floor(sess(ME,now)),daily=sessionDays(ME,now);if(s>0){Object.keys(daily).forEach(function(day){var seconds=Math.floor(daily[day]);if(seconds>0)ME.log[day]=secs(ME,day)+seconds});ME.entries.push({at:now,seconds:s});var sb=ME.run.subj;ME.subs[sb]=(ME.subs[sb]||0)+s}ME.run={on:0,t0:0,acc:0,daily:{},subj:ME.run.subj};save();render()}
 function render(){
  if(!gameJoined&&!isAdmin&&!passwordRecovery){document.getElementById("nav").innerHTML='<span class="sp"></span>'+themeButton();document.getElementById("app").innerHTML=vLogin();return}
  var names=[["estudar","✏️ Estudar"],["check","✅ Checklist"],["crono","🗓️ Cronograma"],["rank","🏆 Usuário"]];
@@ -143,7 +145,7 @@ function vEstudar(){
  var bt=st=="run"?'<button class="btn r" style="margin:0" data-a="stop">⏹ Parar</button>':st=="stop"?'<button class="btn g" style="margin:0" data-a="start">▶ Continuar</button><button class="btn" style="margin:0" data-a="save">💾 Salvar</button>':'<button class="btn" style="margin:0" data-a="start">▶ Começar a estudar</button>';
  var pc=Math.min(100,Math.round(c/GOAL*100));
  return '<h1>Estudar</h1><hr>'+
- '<div class="card"><div class="timer"><div class="lab">Sala de estudos · sessão atual</div><div class="time" id="tm">'+ft(s)+'</div><div class="lab" id="td">Últimas 24h: '+fh(c)+' (com esta sessão)</div><div class="chips">'+sj+'</div><div style="max-width:420px;margin:0 auto 16px"><div class="bar"><i id="pb" style="width:'+pc+'%"></i></div><div class="lab" id="pl">'+pc+'% da meta de 2h</div></div><div class="bts">'+bt+'</div></div>'+
+ '<div class="card"><div class="timer"><div class="lab">Sala de estudos · sessão atual</div><div class="time" id="tm">'+ft(s)+'</div><div class="lab" id="td">Hoje: '+fh(c)+' (com esta sessão)</div><div class="chips">'+sj+'</div><div style="max-width:420px;margin:0 auto 16px"><div class="bar"><i id="pb" style="width:'+pc+'%"></i></div><div class="lab" id="pl">'+pc+'% da meta de 2h</div></div><div class="bts">'+bt+'</div></div>'+
  '<div class="lab" style="padding:12px 18px 0;border-top:2px solid var(--line)">Quem está estudando agora</div>'+others()+'</div>'+
  '<h3 class="sec">Áreas do edital</h3><div class="grid">'+area("Língua Portuguesa","📝","--pt",PLATFORM_PT_TOTAL,"platform-pt-","60 assuntos de Português da plataforma.")+area("Matemática","📐","--mt",PLATFORM_MT_TOTAL,"platform-math-","60 assuntos de Matemática da plataforma.")+area("Conhecimentos Técnicos","🌾","--rk",TC.length,"t","13 módulos da apostila do 12º Censo Agropecuário, Florestal e Aquícola.")+'</div>'+
  vUpload()+
@@ -168,7 +170,7 @@ function vCrono(){
 function vRank(){
  var ps=Object.keys(ALL).map(function(k){return {id:k,p:ALL[k]}}).sort(function(a,b){return xp(b.p)-xp(a.p)});
  var h='<h1>Usuário</h1><p class="sub">Quem estudar mais sobe no placar.</p><hr><div style="margin-bottom:20px"><span class="lab">Seu nome</span><br><input class="txt" id="nm" maxlength="20" placeholder="Como você quer aparecer?" value="'+esc(ME.name)+'"></div><div class="grid" style="grid-template-columns:1fr">';
- ps.forEach(function(r,i){var p=r.p,you=r.id==myId;h+='<div class="card" style="background:var('+(i==0?"--ok":"--card")+')"><div class="rk"><div class="pos">'+(i==0&&ps.length>1&&xp(p)>0?"👑":i+1)+'</div><div class="nm">'+esc(p.name||"Jogador")+(you?' <span class="lab">(você)</span>':"")+'</div><div class="m"><div class="big">'+xp(p)+'</div><div class="lab">XP</div></div><div class="m"><div class="big">'+fh(tot(p))+'</div><div class="lab">Últimas 24h</div></div><div class="m"><div class="big">'+fh(week(p))+'</div><div class="lab">7 dias</div></div><div class="m"><div class="big">🔥 '+streak(p)+'</div><div class="lab">Sequência</div></div></div></div>'});
+ ps.forEach(function(r,i){var p=r.p,you=r.id==myId;h+='<div class="card" style="background:var('+(i==0?"--ok":"--card")+')"><div class="rk"><div class="pos">'+(i==0&&ps.length>1&&xp(p)>0?"👑":i+1)+'</div><div class="nm">'+esc(p.name||"Jogador")+(you?' <span class="lab">(você)</span>':"")+'</div><div class="m"><div class="big">'+xp(p)+'</div><div class="lab">XP</div></div><div class="m"><div class="big">'+fh(tot(p))+'</div><div class="lab">Hoje</div></div><div class="m"><div class="big">'+fh(week(p))+'</div><div class="lab">7 dias</div></div><div class="m"><div class="big">🔥 '+streak(p)+'</div><div class="lab">Sequência</div></div></div></div>'});
  h+='</div>'+adminPanel();
  if(ps.length<2&&gameJoined&&!isAdmin)h+='<div class="note">Aguardando o administrador compartilhar um convite para o segundo jogador.</div>';
  return h}
@@ -261,7 +263,7 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-t],[
 document.addEventListener("change",function(e){var b=e.target;if(b.id=="fu"){upFiles(Array.from(b.files));b.value="";return}
  var a=b.dataset.a;if(a!="mod"&&a!="day")return;var m=a=="mod"?ME.mods:ME.days;if(b.checked)m[b.dataset.i]=1;else delete m[b.dataset.i];var y=window.scrollY;save();render();window.scrollTo(0,y)});
 document.addEventListener("input",function(e){if(e.target.id=="nm"){ME.name=e.target.value.trim();clearTimeout(window.nt);window.nt=setTimeout(function(){save();render();var n=document.getElementById("nm");if(n){n.focus();n.setSelectionRange(99,99)}},900)}});
-function tick(){var t=document.getElementById("tm");if(t){t.textContent=ft(sess(ME));var c=tot(ME),pc=Math.min(100,Math.round(c/GOAL*100)),d=document.getElementById("td");if(d)d.textContent="Últimas 24h: "+fh(c)+" (com esta sessão)";var pb=document.getElementById("pb");if(pb)pb.style.width=pc+"%";var pl=document.getElementById("pl");if(pl)pl.textContent=pc+"% da meta de 2h"}
+function tick(){var t=document.getElementById("tm");if(t){t.textContent=ft(sess(ME));var c=tot(ME),pc=Math.min(100,Math.round(c/GOAL*100)),d=document.getElementById("td");if(d)d.textContent="Hoje: "+fh(c)+" (com esta sessão)";var pb=document.getElementById("pb");if(pb)pb.style.width=pc+"%";var pl=document.getElementById("pl");if(pl)pl.textContent=pc+"% da meta de 2h"}
  document.querySelectorAll("[data-lt]").forEach(function(el){var p=ALL[el.dataset.lt];if(p)el.textContent=ft(sess(p))})}
 setInterval(tick,1000);document.addEventListener("visibilitychange",tick);
 
@@ -303,7 +305,7 @@ async function refreshGame(acceptInvite){
  gameJoined=!!st.data.joined;isAdmin=!!st.data.is_admin;memberId=st.data.member_id||"";inviteUrl=isAdmin&&st.data.invite_token?location.origin+location.pathname+"?invite="+encodeURIComponent(st.data.invite_token):"";
  inviteLocal=/^(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|::1)$/i.test(location.hostname);
  ALL={};
- if(gameJoined){var r=await sb.from("study_players").select("user_id,payload");if(r.error)throw r.error;r.data.forEach(function(x){ALL[x.user_id]=norm(x.payload)});ME=ALL[myId]||blank();ALL[myId]=ME}
+ if(gameJoined){var r=await sb.from("study_players").select("user_id,payload");if(r.error)throw r.error;var migrateOwnRun=false;r.data.forEach(function(x){if(x.user_id==myId&&(!x.payload||!x.payload.run||!Object.prototype.hasOwnProperty.call(x.payload.run,"daily")))migrateOwnRun=true;ALL[x.user_id]=norm(x.payload)});ME=ALL[myId]||blank();ALL[myId]=ME;if(migrateOwnRun)await save()}
  else{ME=blank();UM=UM||"Este usuário ainda não faz parte do grupo. Entre como administrador ou abra um link de convite válido."}
  sync="ok";render()
 }
