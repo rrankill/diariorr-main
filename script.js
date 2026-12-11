@@ -70,11 +70,11 @@ function ft(s){s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60);
 function fh(s){var m=Math.floor(s/60);return m>=60?Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"):m+" min"}
 
 var ME=blank(),ALL={},FILES=[],myId="local",sb=null,sbUser=null,SB_ERROR="",tab="estudar",selectedSchedule="",controlDate=today(),controlSubject="portugues",controlMessage="",checkOpenGroup="platform-pt-0",sync="local",delF="",UM="",authReady=null,gameJoined=false,isAdmin=false,memberId="",inviteUrl="",inviteLocal=false,authListener=false,adminBusy=false,passwordRecovery=false;
-function controlTopicGroups(groups,prefix){return groups.map(function(group,i){return [group[0],group[1].map(function(name,j){return {id:prefix+i+"-"+j,name:name}})]})}
+function controlTopicGroups(names,prefix){return names.map(function(name,i){return [name,[{id:prefix+i,name:name}]]})}
 var CONTROL_SUBJECTS=[
- {key:"portugues",label:"Português",groups:controlTopicGroups(PLATFORM_PT,"pt-")},
- {key:"matematica",label:"Matemática",groups:controlTopicGroups(PLATFORM_MT_GROUPS,"mt-")},
- {key:"especificos",label:"Conhecimentos específicos",groups:controlTopicGroups([["Conteúdos específicos",TC.map(function(topic){return topic[0]})]],"esp-")}
+ {key:"portugues",label:"Português",groups:controlTopicGroups(PLATFORM_PT.map(function(group){return group[0]}),"pt-topic-")},
+ {key:"matematica",label:"Matemática",groups:controlTopicGroups(PLATFORM_MT_GROUPS.map(function(group){return group[0]}),"mt-topic-")},
+ {key:"especificos",label:"Conhecimentos específicos",groups:controlTopicGroups(TC.map(function(topic){return topic[0]}),"esp-topic-")}
 ];
 function blank(){return {name:"",log:{},entries:[],mods:{},days:{},run:{on:0,t0:0,acc:0,daily:{},subj:"Português"},subs:{},questionControl:{}}}
 function normalizeQuestionControl(raw){
@@ -92,9 +92,14 @@ function normalizeQuestionControl(raw){
    var records={};
    Object.keys(entries).forEach(function(topicId){
     var entry=entries[topicId];
-    if((topicId!="__legacy__"&&!validTopics[topicId])||!entry||typeof entry!="object")return;
+    if(topicId!="__legacy__"&&!validTopics[topicId]){
+     var oldId=subject.key=="especificos"?topicId.match(/^esp-\d+-(\d+)$/):topicId.match(/^(?:pt|mt)-(\d+)-\d+$/);
+     if(!oldId||Number(oldId[1])>=subject.groups.length)return;
+     topicId=(subject.key=="portugues"?"pt-topic-":subject.key=="matematica"?"mt-topic-":"esp-topic-")+Number(oldId[1])
+    }
+    if(!entry||typeof entry!="object")return;
     var correct=Number(entry.correct),questions=Number(entry.questions),errors=legacy?questions-correct:Number(entry.errors);
-    if(Number.isInteger(questions)&&questions>0&&Number.isInteger(correct)&&correct>=0&&Number.isInteger(errors)&&errors>=0&&correct+errors===questions)records[topicId]={questions:questions,correct:correct,errors:errors};
+    if(Number.isInteger(questions)&&questions>0&&Number.isInteger(correct)&&correct>=0&&Number.isInteger(errors)&&errors>=0&&correct+errors===questions){var previous=records[topicId];records[topicId]=previous?{questions:previous.questions+questions,correct:previous.correct+correct,errors:previous.errors+errors}:{questions:questions,correct:correct,errors:errors}}
    });
    if(Object.keys(records).length)dayRecords[subject.key]=records
   });
@@ -190,7 +195,7 @@ function vControle(){
  selected.groups.forEach(function(group){group[1].forEach(function(topic){topicNames[topic.id]=topic.name})});
  var formRows="";
  if(selectedRecords.__legacy__)formRows+='<tr data-topic-row data-topic="__legacy__"><th scope="row">'+topicNames.__legacy__+'</th><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="correct" name="__legacy__-correct" aria-label="Acertos: registro anterior" placeholder="0" value="'+selectedRecords.__legacy__.correct+'"></td><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="errors" name="__legacy__-errors" aria-label="Erros: registro anterior" placeholder="0" value="'+selectedRecords.__legacy__.errors+'"></td><td data-cell="questions">'+selectedRecords.__legacy__.questions+'</td><td data-cell="accuracy">'+Math.round(selectedRecords.__legacy__.correct/selectedRecords.__legacy__.questions*100)+'%</td></tr>';
- selected.groups.forEach(function(group){formRows+='<tr class="control-topic-group"><th colspan="5">'+group[0]+'</th></tr>';formRows+=group[1].map(function(topic){var entry=selectedRecords[topic.id],correct=entry?entry.correct:"",errors=entry?entry.errors:"",questions=entry?entry.questions:0,accuracy=questions?Math.round(correct/questions*100):null;return '<tr data-topic-row data-topic="'+topic.id+'"><th scope="row">'+topic.name+'</th><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="correct" name="'+topic.id+'-correct" aria-label="Acertos: '+esc(topic.name)+'" placeholder="0" value="'+correct+'"></td><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="errors" name="'+topic.id+'-errors" aria-label="Erros: '+esc(topic.name)+'" placeholder="0" value="'+errors+'"></td><td data-cell="questions">'+(questions||"—")+'</td><td data-cell="accuracy">'+(accuracy===null?"—":accuracy+"%")+'</td></tr>'}).join("")});
+ selected.groups.forEach(function(group){formRows+=group[1].map(function(topic){var entry=selectedRecords[topic.id],correct=entry?entry.correct:"",errors=entry?entry.errors:"",questions=entry?entry.questions:0,accuracy=questions?Math.round(correct/questions*100):null;return '<tr data-topic-row data-topic="'+topic.id+'"><th scope="row">'+topic.name+'</th><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="correct" name="'+topic.id+'-correct" aria-label="Acertos: '+esc(topic.name)+'" placeholder="0" value="'+correct+'"></td><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="errors" name="'+topic.id+'-errors" aria-label="Erros: '+esc(topic.name)+'" placeholder="0" value="'+errors+'"></td><td data-cell="questions">'+(questions||"—")+'</td><td data-cell="accuracy">'+(accuracy===null?"—":accuracy+"%")+'</td></tr>'}).join("")});
  var historyRows=Object.keys(records).sort().reverse().map(function(day){var entries=records[day][selected.key]||{};return Object.keys(entries).map(function(topicId){var entry=entries[topicId],accuracy=Math.round(entry.correct/entry.questions*100);return '<tr><td>'+fd(new Date(day+"T12:00:00"))+'</td><td>'+esc(topicNames[topicId]||"Registro anterior (sem assunto)")+'</td><td>'+entry.questions+'</td><td>'+entry.correct+'</td><td>'+entry.errors+'</td><td><span class="accuracy '+(accuracy>=80?"accuracy-good":accuracy>=60?"accuracy-mid":"accuracy-low")+'">'+accuracy+'%</span></td></tr>'}).join("")}).join("");
  return '<h1>Controle de estudos</h1><p class="sub">Registre acertos e erros por assunto para acompanhar seu progresso em cada disciplina.</p><hr><h3 class="sec">Resumo por disciplina</h3><div class="control-summaries">'+cards+'</div><h3 class="sec">Registrar questões do dia</h3><form id="control-form" class="card control-form"><label for="control-date">Data</label><input id="control-date" name="date" type="date" value="'+controlDate+'" required><div class="chips control-subjects">'+subjectButtons+'</div><h3 class="control-subject-title">'+selected.label+'</h3><p class="lab">Informe quantas questões acertou e errou em cada assunto. O total e o percentual são calculados automaticamente.</p><div class="table-wrap"><table class="control-table"><thead><tr><th>Assunto</th><th>Acertos</th><th>Erros</th><th>Questões</th><th>% de acerto</th></tr></thead><tbody>'+formRows+'</tbody></table></div><p class="lab control-message" id="control-message" role="status">'+esc(controlMessage)+'</p><button class="btn" type="submit">Salvar registro</button></form><h3 class="sec">Histórico de '+selected.label+'</h3>'+(historyRows?'<div class="table-wrap"><table class="control-table"><thead><tr><th>Data</th><th>Assunto</th><th>Questões</th><th>Acertos</th><th>Erros</th><th>% de acerto</th></tr></thead><tbody>'+historyRows+'</tbody></table></div>':'<div class="note">Os registros de '+selected.label+' aparecerão aqui depois que você salvar as questões.</div>')}
 function vCheck(){

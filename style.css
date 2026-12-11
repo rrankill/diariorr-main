@@ -87,7 +87,6 @@ input.txt{border:2px solid var(--line);border-radius:12px;padding:10px 14px;font
 .control-table th,.control-table td{padding:10px 12px;border:1px solid var(--soft)}
 .control-table thead th{background:#167747;color:#fff}
 .control-table tbody th{font-weight:800}
-.control-table .control-topic-group th{background:var(--soft);text-align:left}
 .control-input{width:100%;min-width:90px;border:1px solid var(--soft);border-radius:8px;padding:8px;background:var(--card);color:var(--fg);font:inherit}
 .control-subjects{margin:18px 0 8px}
 .control-subject-title{margin:16px 0 4px;font-size:20px}
