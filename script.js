@@ -69,9 +69,40 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;
 function ft(s){s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s%60).padStart(2,"0")}
 function fh(s){var m=Math.floor(s/60);return m>=60?Math.floor(m/60)+"h"+String(m%60).padStart(2,"0"):m+" min"}
 
-var ME=blank(),ALL={},FILES=[],myId="local",sb=null,sbUser=null,SB_ERROR="",tab="estudar",selectedSchedule="",checkOpenGroup="platform-pt-0",sync="local",delF="",UM="",authReady=null,gameJoined=false,isAdmin=false,memberId="",inviteUrl="",inviteLocal=false,authListener=false,adminBusy=false,passwordRecovery=false;
-function blank(){return {name:"",log:{},entries:[],mods:{},days:{},run:{on:0,t0:0,acc:0,daily:{},subj:"Português"},subs:{}}}
-function norm(d){d=d||{};var r=d.run||{},acc=Number(r.acc)||0,daily={};if(r.daily&&typeof r.daily=="object")Object.keys(r.daily).forEach(function(k){var n=Number(r.daily[k]);if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(n)&&n>0)daily[k]=n});else if(acc>0)daily[today()]=acc;var entries=Array.isArray(d.entries)?d.entries.filter(function(e){return e&&Number.isFinite(Number(e.at))&&Number.isFinite(Number(e.seconds))&&Number(e.seconds)>0}).map(function(e){return {at:Number(e.at),seconds:Number(e.seconds)}}):[];if(!Array.isArray(d.entries)){var legacy=Number((d.log||{})[today()]||0);if(legacy>0)entries.push({at:Date.now(),seconds:legacy})}return {name:d.name||"",log:d.log||{},entries:entries,mods:d.mods||{},days:d.days||{},subs:d.subs||{},run:{on:r.on?1:0,t0:r.t0||0,acc:acc,daily:daily,subj:r.subj||"Português"}}}
+var ME=blank(),ALL={},FILES=[],myId="local",sb=null,sbUser=null,SB_ERROR="",tab="estudar",selectedSchedule="",controlDate=today(),controlSubject="portugues",controlMessage="",checkOpenGroup="platform-pt-0",sync="local",delF="",UM="",authReady=null,gameJoined=false,isAdmin=false,memberId="",inviteUrl="",inviteLocal=false,authListener=false,adminBusy=false,passwordRecovery=false;
+function controlTopicGroups(groups,prefix){return groups.map(function(group,i){return [group[0],group[1].map(function(name,j){return {id:prefix+i+"-"+j,name:name}})]})}
+var CONTROL_SUBJECTS=[
+ {key:"portugues",label:"Português",groups:controlTopicGroups(PLATFORM_PT,"pt-")},
+ {key:"matematica",label:"Matemática",groups:controlTopicGroups(PLATFORM_MT_GROUPS,"mt-")},
+ {key:"especificos",label:"Conhecimentos específicos",groups:controlTopicGroups([["Conteúdos específicos",TC.map(function(topic){return topic[0]})]],"esp-")}
+];
+function blank(){return {name:"",log:{},entries:[],mods:{},days:{},run:{on:0,t0:0,acc:0,daily:{},subj:"Português"},subs:{},questionControl:{}}}
+function normalizeQuestionControl(raw){
+ var questionControl={};
+ if(!raw||typeof raw!="object")return questionControl;
+ Object.keys(raw).forEach(function(day){
+  var source=raw[day];
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!source||typeof source!="object")return;
+  var dayRecords={};
+  CONTROL_SUBJECTS.forEach(function(subject){
+   var subjectRecords=source[subject.key];
+   if(!subjectRecords||typeof subjectRecords!="object")return;
+   var legacy=Object.prototype.hasOwnProperty.call(subjectRecords,"questions")&&Object.prototype.hasOwnProperty.call(subjectRecords,"correct"),entries=legacy?{"__legacy__":subjectRecords}:subjectRecords,validTopics={};
+   subject.groups.forEach(function(group){group[1].forEach(function(topic){validTopics[topic.id]=true})});
+   var records={};
+   Object.keys(entries).forEach(function(topicId){
+    var entry=entries[topicId];
+    if((topicId!="__legacy__"&&!validTopics[topicId])||!entry||typeof entry!="object")return;
+    var correct=Number(entry.correct),questions=Number(entry.questions),errors=legacy?questions-correct:Number(entry.errors);
+    if(Number.isInteger(questions)&&questions>0&&Number.isInteger(correct)&&correct>=0&&Number.isInteger(errors)&&errors>=0&&correct+errors===questions)records[topicId]={questions:questions,correct:correct,errors:errors};
+   });
+   if(Object.keys(records).length)dayRecords[subject.key]=records
+  });
+  if(Object.keys(dayRecords).length)questionControl[day]=dayRecords
+ });
+ return questionControl
+}
+function norm(d){d=d||{};var r=d.run||{},acc=Number(r.acc)||0,daily={};if(r.daily&&typeof r.daily=="object")Object.keys(r.daily).forEach(function(k){var n=Number(r.daily[k]);if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&Number.isFinite(n)&&n>0)daily[k]=n});else if(acc>0)daily[today()]=acc;var entries=Array.isArray(d.entries)?d.entries.filter(function(e){return e&&Number.isFinite(Number(e.at))&&Number.isFinite(Number(e.seconds))&&Number(e.seconds)>0}).map(function(e){return {at:Number(e.at),seconds:Number(e.seconds)}}):[];if(!Array.isArray(d.entries)){var legacy=Number((d.log||{})[today()]||0);if(legacy>0)entries.push({at:Date.now(),seconds:legacy})}return {name:d.name||"",log:d.log||{},entries:entries,mods:d.mods||{},days:d.days||{},subs:d.subs||{},questionControl:normalizeQuestionControl(d.questionControl),run:{on:r.on?1:0,t0:r.t0||0,acc:acc,daily:daily,subj:r.subj||"Português"}}}
 function today(now){return iso(new Date(now||Date.now()))}
 function secs(p,k){return (p.log&&p.log[k])||0}
 function addRange(daily,start,end){var from=Math.max(0,Number(start)||0),until=Math.max(from,Number(end)||0);while(from<until){var d=new Date(from),key=iso(d),next=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1).getTime(),stop=Math.min(until,next),seconds=Math.floor((stop-from)/1000);if(seconds>0)daily[key]=(Number(daily[key])||0)+seconds;from=stop}return daily}
@@ -92,10 +123,10 @@ function tStop(){var r=ME.run;if(r.on){var now=Date.now();r.daily=addRange(r.dai
 function tSave(){var now=Date.now(),s=Math.floor(sess(ME,now)),daily=sessionDays(ME,now);if(s>0){Object.keys(daily).forEach(function(day){var seconds=Math.floor(daily[day]);if(seconds>0)ME.log[day]=secs(ME,day)+seconds});ME.entries.push({at:now,seconds:s});var sb=ME.run.subj;ME.subs[sb]=(ME.subs[sb]||0)+s}ME.run={on:0,t0:0,acc:0,daily:{},subj:ME.run.subj};save();render()}
 function render(){
  if(!gameJoined&&!isAdmin&&!passwordRecovery){document.getElementById("nav").innerHTML='<span class="sp"></span>'+themeButton();document.getElementById("app").innerHTML=vLogin();return}
- var names=[["estudar","✏️ Estudar"],["check","✅ Checklist"],["crono","🗓️ Cronograma"],["rank","🏆 Usuário"]];
+ var names=[["estudar","✏️ Estudar"],["check","✅ Checklist"],["controle","📊 Controle de estudos"],["crono","🗓️ Cronograma"],["rank","🏆 Usuário"]];
  document.getElementById("nav").innerHTML=names.map(function(n){return '<button data-t="'+n[0]+'" class="'+(tab==n[0]?"on":"")+'">'+n[1]+'</button>'}).join("")+'<span class="sp"></span><span class="lab" id="syn">'+syn()+'</span><span class="stat">🔥 '+streak(ME)+'</span><span class="stat" id="xps">⭐ '+xp(ME)+'</span>'+themeButton();
  var h="";
- if(tab=="estudar")h=vEstudar();else if(tab=="check")h=vCheck();else if(tab=="crono")h=vCrono();else h=vRank();
+ if(tab=="estudar")h=vEstudar();else if(tab=="check")h=vCheck();else if(tab=="controle")h=vControle();else if(tab=="crono")h=vCrono();else h=vRank();
  document.getElementById("app").innerHTML=h;
 }
 function isDarkTheme(){
@@ -150,6 +181,18 @@ function vEstudar(){
  '<h3 class="sec">Áreas do edital</h3><div class="grid">'+area("Língua Portuguesa","📝","--pt",PLATFORM_PT_TOTAL,"platform-pt-","60 assuntos de Português da plataforma.")+area("Matemática","📐","--mt",PLATFORM_MT_TOTAL,"platform-math-","60 assuntos de Matemática da plataforma.")+area("Conhecimentos Técnicos","🌾","--rk",TC.length,"t","13 módulos da apostila do 12º Censo Agropecuário, Florestal e Aquícola.")+'</div>'+
  vUpload()+
  '<div class="note">XP: 1 por minuto salvo, 20 por assunto concluído e 5 por dia do cronograma cumprido. Para a sequência 🔥, salve ao menos 30 min no dia.</div>'}
+function vControle(){
+ var records=ME.questionControl||{},dayRecords=records[controlDate]||{},totals={},selected=CONTROL_SUBJECTS.find(function(subject){return subject.key==controlSubject})||CONTROL_SUBJECTS[0];
+ CONTROL_SUBJECTS.forEach(function(subject){var total={questions:0,correct:0,errors:0};Object.keys(records).forEach(function(day){var entries=records[day][subject.key]||{};Object.keys(entries).forEach(function(id){total.questions+=entries[id].questions;total.correct+=entries[id].correct;total.errors+=entries[id].errors})});totals[subject.key]=total});
+ var cards=CONTROL_SUBJECTS.map(function(subject){var total=totals[subject.key],accuracy=total.questions?Math.round(total.correct/total.questions*100):null;return '<div class="card control-summary"><h2>'+subject.label+'</h2><div class="control-summary-stats"><div><strong>'+total.questions+'</strong><span>questões</span></div><div><strong>'+total.correct+'</strong><span>acertos</span></div><div><strong>'+total.errors+'</strong><span>erros</span></div><div><strong class="'+(accuracy===null?"":accuracy>=80?"accuracy-good":accuracy>=60?"accuracy-mid":"accuracy-low")+'">'+(accuracy===null?"—":accuracy+"%")+'</strong><span>aproveitamento</span></div></div></div>'}).join("");
+ var subjectButtons=CONTROL_SUBJECTS.map(function(subject){return '<button class="chip '+(selected.key==subject.key?"on":"")+'" type="button" data-a="control-subject" data-subject="'+subject.key+'">'+subject.label+'</button>'}).join("");
+ var selectedRecords=dayRecords[selected.key]||{},topicNames={__legacy__:"Registro anterior (sem assunto)"};
+ selected.groups.forEach(function(group){group[1].forEach(function(topic){topicNames[topic.id]=topic.name})});
+ var formRows="";
+ if(selectedRecords.__legacy__)formRows+='<tr data-topic-row data-topic="__legacy__"><th scope="row">'+topicNames.__legacy__+'</th><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="correct" name="__legacy__-correct" aria-label="Acertos: registro anterior" placeholder="0" value="'+selectedRecords.__legacy__.correct+'"></td><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="errors" name="__legacy__-errors" aria-label="Erros: registro anterior" placeholder="0" value="'+selectedRecords.__legacy__.errors+'"></td><td data-cell="questions">'+selectedRecords.__legacy__.questions+'</td><td data-cell="accuracy">'+Math.round(selectedRecords.__legacy__.correct/selectedRecords.__legacy__.questions*100)+'%</td></tr>';
+ selected.groups.forEach(function(group){formRows+='<tr class="control-topic-group"><th colspan="5">'+group[0]+'</th></tr>';formRows+=group[1].map(function(topic){var entry=selectedRecords[topic.id],correct=entry?entry.correct:"",errors=entry?entry.errors:"",questions=entry?entry.questions:0,accuracy=questions?Math.round(correct/questions*100):null;return '<tr data-topic-row data-topic="'+topic.id+'"><th scope="row">'+topic.name+'</th><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="correct" name="'+topic.id+'-correct" aria-label="Acertos: '+esc(topic.name)+'" placeholder="0" value="'+correct+'"></td><td><input class="control-input" type="number" min="0" step="1" inputmode="numeric" data-field="errors" name="'+topic.id+'-errors" aria-label="Erros: '+esc(topic.name)+'" placeholder="0" value="'+errors+'"></td><td data-cell="questions">'+(questions||"—")+'</td><td data-cell="accuracy">'+(accuracy===null?"—":accuracy+"%")+'</td></tr>'}).join("")});
+ var historyRows=Object.keys(records).sort().reverse().map(function(day){var entries=records[day][selected.key]||{};return Object.keys(entries).map(function(topicId){var entry=entries[topicId],accuracy=Math.round(entry.correct/entry.questions*100);return '<tr><td>'+fd(new Date(day+"T12:00:00"))+'</td><td>'+esc(topicNames[topicId]||"Registro anterior (sem assunto)")+'</td><td>'+entry.questions+'</td><td>'+entry.correct+'</td><td>'+entry.errors+'</td><td><span class="accuracy '+(accuracy>=80?"accuracy-good":accuracy>=60?"accuracy-mid":"accuracy-low")+'">'+accuracy+'%</span></td></tr>'}).join("")}).join("");
+ return '<h1>Controle de estudos</h1><p class="sub">Registre acertos e erros por assunto para acompanhar seu progresso em cada disciplina.</p><hr><h3 class="sec">Resumo por disciplina</h3><div class="control-summaries">'+cards+'</div><h3 class="sec">Registrar questões do dia</h3><form id="control-form" class="card control-form"><label for="control-date">Data</label><input id="control-date" name="date" type="date" value="'+controlDate+'" required><div class="chips control-subjects">'+subjectButtons+'</div><h3 class="control-subject-title">'+selected.label+'</h3><p class="lab">Informe quantas questões acertou e errou em cada assunto. O total e o percentual são calculados automaticamente.</p><div class="table-wrap"><table class="control-table"><thead><tr><th>Assunto</th><th>Acertos</th><th>Erros</th><th>Questões</th><th>% de acerto</th></tr></thead><tbody>'+formRows+'</tbody></table></div><p class="lab control-message" id="control-message" role="status">'+esc(controlMessage)+'</p><button class="btn" type="submit">Salvar registro</button></form><h3 class="sec">Histórico de '+selected.label+'</h3>'+(historyRows?'<div class="table-wrap"><table class="control-table"><thead><tr><th>Data</th><th>Assunto</th><th>Questões</th><th>Acertos</th><th>Erros</th><th>% de acerto</th></tr></thead><tbody>'+historyRows+'</tbody></table></div>':'<div class="note">Os registros de '+selected.label+' aparecerão aqui depois que você salvar as questões.</div>')}
 function vCheck(){
  function platformBlock(t,groups,prefix,bg){return '<h3 class="sec" id="'+t+'">'+t+'</h3>'+groups.map(function(group,i){var groupId=prefix+i,done=group[1].filter(function(item,j){return ME.mods[groupId+"-"+j]}).length;
   return '<details class="wk" '+(checkOpenGroup==groupId?"open":"")+'><summary data-a="check-group" data-group="'+groupId+'">'+group[0]+' <span class="lab">'+done+'/'+group[1].length+' assuntos</span></summary><div class="card" style="background:var('+bg+')">'+group[1].map(function(item,j){var id=groupId+"-"+j,on=ME.mods[id];return '<label class="mod '+(on?"done":"")+'"><input type="checkbox" data-a="mod" data-i="'+id+'" '+(on?"checked":"")+'><span><b>'+item+'</b></span></label>'}).join("")+'</div></details>'}).join("")}
@@ -239,11 +282,28 @@ async function pvPrint(){var m=document.getElementById("pvm"),pp=document.getEle
  await new Promise(function(r){setTimeout(r,200)});try{window.print()}catch(e){}}
 async function pvDl(){var m=document.getElementById("pvm");try{if(!PB||!PF)throw new Error("Nenhum PDF carregado.");var u=URL.createObjectURL(new Blob([PB.slice(0)],{type:"application/pdf"})),a=document.createElement("a");a.href=u;a.download=/\.pdf$/i.test(PF.name)?PF.name:PF.name+".pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}catch(e){m.textContent="Não consegui iniciar o download: "+fileError(e)}}
 function rr(){var a=document.activeElement;if(a&&a.id=="nm")return;render()}
+document.addEventListener("submit",function(e){
+ var form=e.target;if(form.id!="control-form")return;e.preventDefault();if(!form.reportValidity())return;
+ var data=new FormData(form),day=String(data.get("date")||""),subject=CONTROL_SUBJECTS.find(function(item){return item.key==controlSubject}),subjectRecords={},topicIds=[];
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(day)){controlMessage="Selecione uma data válida.";var invalidMessage=document.getElementById("control-message");if(invalidMessage)invalidMessage.textContent=controlMessage;return}
+ if((ME.questionControl[day]||{})[subject.key]&&ME.questionControl[day][subject.key].__legacy__)topicIds.push("__legacy__");
+ subject.groups.forEach(function(group){group[1].forEach(function(topic){topicIds.push(topic.id)})});
+ for(var i=0;i<topicIds.length;i++){
+  var topicId=topicIds[i],correct=Number(data.get(topicId+"-correct")||0),errors=Number(data.get(topicId+"-errors")||0),questions=correct+errors;
+  if(!Number.isSafeInteger(correct)||!Number.isSafeInteger(errors)||!Number.isSafeInteger(questions)||correct<0||errors<0){controlMessage="Informe quantidades inteiras e positivas para acertos e erros.";var invalidCounts=document.getElementById("control-message");if(invalidCounts)invalidCounts.textContent=controlMessage;return}
+  if(questions>0)subjectRecords[topicId]={questions:questions,correct:correct,errors:errors}
+ }
+ ME.questionControl=ME.questionControl||{};var dayRecords=Object.assign({},ME.questionControl[day]||{});
+ if(Object.keys(subjectRecords).length)dayRecords[subject.key]=subjectRecords;else delete dayRecords[subject.key];
+ if(Object.keys(dayRecords).length)ME.questionControl[day]=dayRecords;else delete ME.questionControl[day];
+ controlDate=day;controlMessage="Registro de "+subject.label+" salvo para "+fd(new Date(day+"T12:00:00"))+".";save();render()
+});
 document.addEventListener("click",function(e){var b=e.target.closest("[data-t],[data-a]");if(!b)return;
  if(b.dataset.t){tab=b.dataset.t;render();return}
  var a=b.dataset.a,f=FILES.find(function(x){return x.did==b.dataset.i});
  if(a=="schedule-open"){selectedSchedule=b.dataset.schedule;render()}
  else if(a=="schedule-back"){selectedSchedule="";render()}
+ else if(a=="control-subject"){controlSubject=b.dataset.subject;controlMessage="";render()}
  else if(a=="check-group"){checkOpenGroup=b.dataset.group}
  else if(a=="subj"){ME.run.subj=b.dataset.s;save();render()}
  else if(a=="pick"){ME.run.subj=b.dataset.s;save();render();window.scrollTo({top:0,behavior:"smooth"})}
@@ -260,9 +320,9 @@ document.addEventListener("click",function(e){var b=e.target.closest("[data-t],[
  else if((a=="view"||a=="print")&&f){e.preventDefault();if(a=="view")openTab(f);else openPV(f,true)}else if(a=="pvprint")pvPrint();else if(a=="pvdl")pvDl();else if(a=="pvx")closePV();
  else if(a=="del"&&f){if(delF==f.did)removeFile(f).catch(function(err){setUM("Não consegui remover o PDF: "+fileError(err))});else{delF=f.did;render()}}
 });
-document.addEventListener("change",function(e){var b=e.target;if(b.id=="fu"){upFiles(Array.from(b.files));b.value="";return}
+document.addEventListener("change",function(e){var b=e.target;if(b.id=="control-date"){if(/^\d{4}-\d{2}-\d{2}$/.test(b.value)){controlDate=b.value;controlMessage="";render()}return}if(b.id=="fu"){upFiles(Array.from(b.files));b.value="";return}
  var a=b.dataset.a;if(a!="mod"&&a!="day")return;var m=a=="mod"?ME.mods:ME.days;if(b.checked)m[b.dataset.i]=1;else delete m[b.dataset.i];var y=window.scrollY;save();render();window.scrollTo(0,y)});
-document.addEventListener("input",function(e){if(e.target.id=="nm"){ME.name=e.target.value.trim();clearTimeout(window.nt);window.nt=setTimeout(function(){save();render();var n=document.getElementById("nm");if(n){n.focus();n.setSelectionRange(99,99)}},900)}});
+document.addEventListener("input",function(e){var target=e.target;if(target.id=="nm"){ME.name=target.value.trim();clearTimeout(window.nt);window.nt=setTimeout(function(){save();render();var n=document.getElementById("nm");if(n){n.focus();n.setSelectionRange(99,99)}},900)}else if(target.form&&target.form.id=="control-form"&&target.dataset.field){var row=target.closest("[data-topic-row]"),correct=Number(row.querySelector('[data-field="correct"]').value||0),errors=Number(row.querySelector('[data-field="errors"]').value||0),questions=correct+errors,questionCell=row.querySelector('[data-cell="questions"]'),accuracyCell=row.querySelector('[data-cell="accuracy"]');if(questionCell)questionCell.textContent=questions>0?questions:"—";if(accuracyCell)accuracyCell.textContent=questions>0&&correct<=questions?Math.round(correct/questions*100)+"%":"—"}});
 function tick(){var t=document.getElementById("tm");if(t){t.textContent=ft(sess(ME));var c=tot(ME),pc=Math.min(100,Math.round(c/GOAL*100)),d=document.getElementById("td");if(d)d.textContent="Hoje: "+fh(c)+" (com esta sessão)";var pb=document.getElementById("pb");if(pb)pb.style.width=pc+"%";var pl=document.getElementById("pl");if(pl)pl.textContent=pc+"% da meta de 2h"}
  document.querySelectorAll("[data-lt]").forEach(function(el){var p=ALL[el.dataset.lt];if(p)el.textContent=ft(sess(p))})}
 setInterval(tick,1000);document.addEventListener("visibilitychange",tick);
